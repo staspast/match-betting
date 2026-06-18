@@ -1,9 +1,10 @@
 /**
  * FIFA 2026 Predictor — Google Sheets backend
  *
- * VERSION: 5  (збільшуй при кожному redeploy після змін у цьому файлі)
+ * VERSION: 6  (збільшуй при кожному redeploy після змін у цьому файлі)
  *
  * Changelog:
+ *   v6 — G1 пропущено: заглушка в submissions для всіх; leaderboard merge усіх купонів
  *   v5 — PIN прибирається з купона при збереженні / у leaderboard (v4 купон на клієнті)
  *   v4 — фікс validateNamePin_: передавали body замість body.name/body.pin
  *   v3 — login / register окремо; leaderboard без secret; duplicate round;
@@ -18,10 +19,23 @@
  * SECRET (Script properties) — only for optional admin ping, not in client.
  *
  * Перевірка версії після deploy:
- *   .../exec?action=version  →  {"ok":true,"version":5}
+ *   .../exec?action=version  →  {"ok":true,"version":6}
  */
 
-const BACKEND_VERSION = 5;
+const BACKEND_VERSION = 6;
+
+const SKIPPED_ROUNDS = ['G1'];
+
+const ROUND_LABELS = {
+  G1: '1-й тур групи (пропущено)',
+  G2: '2-й тур групи',
+  G3: '3-й тур групи',
+  KO1: '1/16 фіналу',
+  KO2: '1/8 фіналу',
+  KO3: '1/4 фіналу',
+  KO4: 'Півфінали',
+  KO5: 'Фінал і 3-є місце'
+};
 
 const SHEETS = {
   PLAYERS: 'players',
@@ -35,6 +49,7 @@ function onOpen() {
     .addItem('Init / repair sheets', 'initSheets')
     .addItem('Approve selected player row(s)', 'menuApprovePlayers')
     .addItem('Reject selected player row(s)', 'menuRejectPlayers')
+    .addItem('Backfill skipped rounds (G1) for all players', 'menuBackfillSkippedRounds')
     .addToUi();
 }
 
@@ -189,6 +204,7 @@ function handleRegister_(body) {
   }
 
   insertPlayer_(name, pinHash, 'pending');
+  ensureSkippedSubmissions_(name, 'pending');
   log_('REGISTER', name, 'register');
   return { ok: true, status: 'pending', submittedRounds: [] };
 }
@@ -223,6 +239,11 @@ function handleSubmit_(body) {
 
   if (!player) {
     insertPlayer_(name, pinHash, 'pending');
+    ensureSkippedSubmissions_(name, 'pending');
+    if (hasSubmission_(name, roundId)) {
+      log_('DUPLICATE_ROUND', name, roundId);
+      throw new Error('Round already submitted');
+    }
     insertSubmission_(name, roundId, roundLabel, coupon, 'pending');
     log_('REGISTER_PENDING', name, roundId);
     return { ok: true, pendingApproval: true, message: 'Awaiting organizer approval' };
@@ -236,6 +257,8 @@ function handleSubmit_(body) {
   if (player.status === 'rejected') {
     throw new Error('Player rejected by organizer');
   }
+
+  ensureSkippedSubmissions_(name, player.status);
 
   if (hasSubmission_(name, roundId)) {
     log_('DUPLICATE_ROUND', name, roundId);
@@ -310,36 +333,138 @@ function getLeaderboard_() {
   if (pSh.getLastRow() >= 2) {
     pSh.getRange(2, 1, pSh.getLastRow(), 3).getValues().forEach(row => {
       const n = String(row[0]).trim();
-      if (n && row[2] === 'approved') approved[n.toLowerCase()] = true;
+      if (n && row[2] === 'approved') approved[n.toLowerCase()] = n;
     });
   }
 
-  const latest = {};
+  const rowsByPlayer = {};
   sSh.getRange(2, 1, sSh.getLastRow(), 6).getValues().forEach(row => {
-    const submittedAt = row[0];
     const name = String(row[1]).trim();
-    const roundId = row[2];
-    const roundLabel = row[3];
     const coupon = row[4];
     const status = row[5];
     if (!name || !coupon) return;
-    if (!approved[name.toLowerCase()]) return;
-    if (status === 'rejected') return;
-
     const key = name.toLowerCase();
-    const prev = latest[key];
-    if (!prev || new Date(submittedAt) > new Date(prev.submittedAt)) {
-      latest[key] = {
-        name,
-        coupon: stripPinFromCoupon_(coupon),
-        roundId,
-        roundLabel,
-        submittedAt: submittedAt instanceof Date ? submittedAt.toISOString() : String(submittedAt)
-      };
-    }
+    if (!approved[key]) return;
+    if (status === 'rejected') return;
+    if (!rowsByPlayer[key]) rowsByPlayer[key] = { name: approved[key], rows: [] };
+    rowsByPlayer[key].rows.push(row);
   });
 
-  return Object.values(latest).sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+  return Object.keys(rowsByPlayer).map(key => {
+    const merged = mergeCouponsForPlayer_(rowsByPlayer[key].name, rowsByPlayer[key].rows);
+    return {
+      name: rowsByPlayer[key].name,
+      coupon: merged.coupon,
+      roundId: merged.lastRound,
+      roundLabel: ROUND_LABELS[merged.lastRound] || merged.lastRound,
+      submittedAt: merged.updatedAt
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name, 'uk'));
+}
+
+function buildSkippedRoundSnapshot_(roundId) {
+  return {
+    skipped: true,
+    scores: {},
+    sealedAt: '2026-06-01T00:00:00.000Z',
+    pointsAtSeal: 0,
+    totalAtSeal: 0
+  };
+}
+
+function buildSkippedCoupon_(name, throughRoundId) {
+  const sealedRounds = {};
+  SKIPPED_ROUNDS.forEach(rid => {
+    if (ROUND_ORDER.indexOf(rid) <= ROUND_ORDER.indexOf(throughRoundId)) {
+      sealedRounds[rid] = buildSkippedRoundSnapshot_(rid);
+    }
+  });
+  const payload = {
+    v: 4,
+    name: name,
+    sealedRounds: sealedRounds,
+    lastRound: throughRoundId,
+    updatedAt: new Date().toISOString(),
+    skippedByOrganizer: true
+  };
+  return encodeCouponPayload_(payload);
+}
+
+function encodeCouponPayload_(payload) {
+  const encoded = Utilities.base64Encode(Utilities.newBlob(JSON.stringify(payload)).getBytes());
+  return 'FIFA26C|' + encoded;
+}
+
+function parseCouponPayload_(coupon) {
+  const raw = stripPinFromCoupon_(String(coupon || '').trim());
+  if (!raw.startsWith('FIFA26C|')) return null;
+  try {
+    const json = Utilities.newBlob(Utilities.base64Decode(raw.slice(8))).getDataAsString('UTF-8');
+    return JSON.parse(json);
+  } catch (e) {
+    return null;
+  }
+}
+
+const ROUND_ORDER = ['G1', 'G2', 'G3', 'KO1', 'KO2', 'KO3', 'KO4', 'KO5'];
+
+function mergeCouponsForPlayer_(name, rows) {
+  const merged = { v: 4, name: name, sealedRounds: {}, lastRound: '', updatedAt: '' };
+  rows.sort((a, b) => new Date(a[0]) - new Date(b[0]));
+  rows.forEach(row => {
+    const data = parseCouponPayload_(row[4]);
+    if (!data || !data.sealedRounds) return;
+    Object.keys(data.sealedRounds).forEach(rid => {
+      merged.sealedRounds[rid] = data.sealedRounds[rid];
+    });
+    if (data.name) merged.name = data.name;
+    if (data.lastRound) merged.lastRound = data.lastRound;
+    merged.updatedAt = row[0] instanceof Date ? row[0].toISOString() : String(row[0]);
+  });
+  SKIPPED_ROUNDS.forEach(rid => {
+    merged.sealedRounds[rid] = buildSkippedRoundSnapshot_(rid);
+    if (!merged.lastRound || ROUND_ORDER.indexOf(rid) > ROUND_ORDER.indexOf(merged.lastRound)) {
+      merged.lastRound = rid;
+    }
+  });
+  if (!merged.updatedAt) merged.updatedAt = new Date().toISOString();
+  return { coupon: encodeCouponPayload_(merged), lastRound: merged.lastRound, updatedAt: merged.updatedAt };
+}
+
+function ensureSkippedSubmissions_(name, playerStatus) {
+  SKIPPED_ROUNDS.forEach(rid => {
+    if (hasSubmission_(name, rid)) return;
+    const coupon = buildSkippedCoupon_(name, rid);
+    const label = ROUND_LABELS[rid] || rid;
+    const status = playerStatus === 'approved' ? 'accepted' : 'pending';
+    insertSubmission_(name, rid, label, coupon, status);
+    log_('SKIP_STUB', name, rid);
+  });
+}
+
+function menuBackfillSkippedRounds() {
+  initSheets_();
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEETS.PLAYERS);
+  if (!sh || sh.getLastRow() < 2) {
+    SpreadsheetApp.getUi().alert('No players yet');
+    return;
+  }
+  let added = 0;
+  sh.getRange(2, 1, sh.getLastRow(), 3).getValues().forEach(row => {
+    const name = String(row[0]).trim();
+    if (!name) return;
+    const status = row[2] || 'pending';
+    SKIPPED_ROUNDS.forEach(rid => {
+      if (hasSubmission_(name, rid)) return;
+      const coupon = buildSkippedCoupon_(name, rid);
+      const label = ROUND_LABELS[rid] || rid;
+      const subStatus = status === 'approved' ? 'accepted' : 'pending';
+      insertSubmission_(name, rid, label, coupon, subStatus);
+      log_('SKIP_STUB', name, rid);
+      added++;
+    });
+  });
+  SpreadsheetApp.getUi().alert('Skipped-round backfill done · new stubs: ' + added);
 }
 
 function menuApprovePlayers() {
@@ -364,7 +489,10 @@ function setSelectedPlayerStatus_(status) {
     if (status === 'approved') sh.getRange(r, 5).setValue(now);
     const name = sh.getRange(r, 1).getValue();
     log_(status.toUpperCase(), name, 'manual');
-    if (status === 'approved') acceptPendingSubmissions_(name);
+    if (status === 'approved') {
+      acceptPendingSubmissions_(name);
+      ensureSkippedSubmissions_(name, 'approved');
+    }
   }
 }
 
