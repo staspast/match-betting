@@ -63,7 +63,7 @@ export function updateProgress() {
     if (!isRoundSealed(rid)) return;
     const r = ROUNDS[rid];
     if (r.type === 'group') {
-      filled += state.matches.filter(m => m.md === r.md && !m.done).length;
+      filled += state.matches.filter(m => !m.done).length;
     } else {
       filled += (r.to - r.from + 1);
     }
@@ -73,7 +73,7 @@ export function updateProgress() {
   if (open) {
     const r = ROUNDS[open];
     if (r.type === 'group') {
-      filled += state.matches.filter(m => m.md === r.md && !m.done).filter(m => {
+      filled += state.matches.filter(m => !m.done).filter(m => {
         const s = state.scores[m.id];
         return s && s.h !== '' && s.a !== '';
       }).length;
@@ -458,7 +458,7 @@ export async function initializeDashboard() {
       
       const r = ROUNDS[code];
       if (r.type === 'group') {
-        state.matches.filter(m => m.md === r.md).forEach(m => {
+        state.matches.forEach(m => {
           const pred = state.scores[m.id];
           if (pred) {
             state.sealedRounds[code].scores[m.id] = pred;

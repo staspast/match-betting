@@ -585,16 +585,15 @@ export const UK_MONTHS = { січня:0, лютого:1, березня:2, кв�
 export const FLAG_CDN = 'https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/flags/4x3';
 
 export const ROUNDS = {
-  G1: { name: '1-й тур групи', type: 'group', md: 1 },
-  G2: { name: '2-й тур групи', type: 'group', md: 2 },
-  G3: { name: '3-й тур групи', type: 'group', md: 3 },
-  KO1: { name: '1/16 фіналу', type: 'ko', from: 73, to: 88 },
-  KO2: { name: '1/8 фіналу', type: 'ko', from: 89, to: 96 },
-  KO3: { name: '1/4 фіналу', type: 'ko', from: 97, to: 100 },
-  KO4: { name: 'Півфінали', type: 'ko', from: 101, to: 102 },
-  KO5: { name: 'Фінал і 3-є місце', type: 'ko', from: 103, to: 104 }
+  "1": { name: 'Груповий етап', type: 'group', md: 1 },
+  "2": { name: '1/16 фіналу', type: 'ko', from: 73, to: 88 },
+  "3": { name: '1/8 фіналу', type: 'ko', from: 89, to: 96 },
+  "4": { name: '1/4 фіналу', type: 'ko', from: 97, to: 100 },
+  "5": { name: 'Півфінали', type: 'ko', from: 101, to: 102 },
+  "6": { name: 'Матч за 3-є місце', type: 'ko', from: 103, to: 103 },
+  "7": { name: 'Фінал', type: 'ko', from: 104, to: 104 }
 };
-export const ROUND_ORDER = ['G1','G2','G3','KO1','KO2','KO3','KO4','KO5'];
+export const ROUND_ORDER = ['1','2','3','4','5','6','7'];
 
 export const ESPN_ABBREV = {
   USA:'USA', ENG:'ENG', KOR:'KOR', CZE:'CZE', BIH:'BIH', SUI:'SUI', BRA:'BRA', MAR:'MAR',

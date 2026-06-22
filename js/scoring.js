@@ -40,7 +40,7 @@ export function getScore(id) {
   if (m && m.done) return { h: m.hs, a: m.as, actual: true };
   if (id > 72 && state.koActual[id]) return { ...state.koActual[id], actual: true };
 
-  const rid = id <= 72 ? 'G' + MATCH_MD[id] : getKoRoundId(id);
+  const rid = id <= 72 ? '1' : getKoRoundId(id);
   if (rid && isRoundSealed(rid)) {
     const p = state.sealedRounds[rid].scores?.[id];
     if (p) return { ...p, locked: true };

@@ -156,7 +156,28 @@ pub struct EspnEvent {
     pub date: String,
 }
 #[derive(serde::Deserialize, Clone)]
+pub struct EspnCalendarEntry {
+    pub label: String,
+    pub value: String,
+    #[serde(rename = "startDate")]
+    pub start_date: String,
+    #[serde(rename = "endDate")]
+    pub end_date: String,
+}
+#[derive(serde::Deserialize, Clone)]
+pub struct EspnCalendar {
+    pub entries: Option<Vec<EspnCalendarEntry>>,
+}
+#[derive(serde::Deserialize, Clone)]
+pub struct EspnLeague {
+    pub id: String,
+    pub name: String,
+    pub slug: String,
+    pub calendar: Option<Vec<EspnCalendar>>,
+}
+#[derive(serde::Deserialize, Clone)]
 pub struct EspnScoreboard {
+    pub leagues: Option<Vec<EspnLeague>>,
     pub events: Option<Vec<EspnEvent>>,
 }
 

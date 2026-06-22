@@ -96,7 +96,7 @@ function getKoRoundId_local(matchId) {
 }
 
 export function getSealedPred(id) {
-  const rid = id <= 72 ? 'G' + MATCH_MD[id] : getKoRoundId_local(id);
+  const rid = id <= 72 ? '1' : getKoRoundId_local(id);
   if (!rid || !isRoundSealed(rid)) return null;
   const p = state.sealedRounds[rid].scores?.[id];
   return p && p.h !== '' && p.a !== '' ? p : null;
@@ -127,9 +127,8 @@ export function scoreCompareHtml(id, m) {
 }
 
 export function ptsBadgeForMatch(m) {
-  const rid = 'G' + m.md;
-  if (!isRoundSealed(rid)) return '';
-  const pred = state.sealedRounds[rid].scores?.[m.id];
+  if (!isRoundSealed('1')) return '';
+  const pred = state.sealedRounds['1'].scores?.[m.id];
   const act = getActual_local(m);
   if (!pred || !act) return '';
   const pts = scorePrediction(pred.h, pred.a, act.h, act.a);
@@ -137,21 +136,19 @@ export function ptsBadgeForMatch(m) {
 }
 
 export function canEditGroupMatch(m) {
-  const rid = 'G' + m.md;
   if (m.done) return false;
   if (isKickoffLockActive(m.id)) return false;
-  if (isRoundSealed(rid)) return false;
-  return rid === getCurrentOpenRound();
+  if (isRoundSealed('1')) return false;
+  return getCurrentOpenRound() === '1';
 }
 
 export function renderGroups() {
-  const md = ROUNDS[state.activeGroupRound].md;
   const container = document.getElementById('groups-container');
   if (!container) return;
   container.innerHTML = '';
   
   'ABCDEFGHIJKL'.split('').forEach(g => {
-    const groupMatches = state.matches.filter(m => m.g === g && m.md === md);
+    const groupMatches = state.matches.filter(m => m.g === g);
     if (!groupMatches.length) return;
     const st = getStandings(g);
     const stats = getGroupStats(g);
@@ -233,7 +230,7 @@ export function renderRoundTabs() {
   const gTabs = document.getElementById('group-round-tabs');
   if (gTabs) {
     gTabs.innerHTML = '';
-    ['G1','G2','G3'].forEach(rid => {
+    ['1'].forEach(rid => {
       const btn = document.createElement('button');
       btn.className = 'round-tab' + (state.activeGroupRound === rid ? ' active' : '') + (isRoundSealed(rid) ? ' sealed' : '');
       btn.textContent = roundLabel(rid);
@@ -245,7 +242,7 @@ export function renderRoundTabs() {
   const koTabs = document.getElementById('ko-round-tabs');
   if (koTabs) {
     koTabs.innerHTML = '';
-    ['KO1','KO2','KO3','KO4','KO5'].forEach(rid => {
+    ['2','3','4','5','6','7'].forEach(rid => {
       const btn = document.createElement('button');
       btn.className = 'round-tab' + (state.activeKoRound === rid ? ' active' : '') + (isRoundSealed(rid) ? ' sealed' : '');
       btn.textContent = roundLabel(rid);
@@ -258,7 +255,7 @@ export function renderRoundTabs() {
 export function countMissingInRound(roundId) {
   const r = ROUNDS[roundId];
   if (r.type === 'group') {
-    return state.matches.filter(m => m.md === r.md && !m.done && canEditGroupMatch(m))
+    return state.matches.filter(m => !m.done && canEditGroupMatch(m))
       .filter(m => {
         const sc = state.scores[m.id];
         return !sc || sc.h === '' || sc.a === '' || isNaN(+sc.h) || isNaN(+sc.a);
@@ -304,8 +301,9 @@ export function renderSealBars() {
   function fillBars(topEl, bottomEl, roundId, kind) {
     if (!topEl || !bottomEl) return;
     const isGroup = kind === 'G';
-    const active = open && open.startsWith(isGroup ? 'G' : 'KO');
-    if (!active || !roundId || !roundId.startsWith(isGroup ? 'G' : 'KO')) {
+    const active = open && (isGroup ? open === '1' : open !== '1');
+    const isCorrectRound = roundId && (isGroup ? roundId === '1' : roundId !== '1');
+    if (!active || !isCorrectRound) {
       const rid = isGroup ? state.activeGroupRound : state.activeKoRound;
       const msg = isGroup
         ? (isRoundSealed(state.activeGroupRound) ? t('seal_round_closed', { round: roundLabel(state.activeGroupRound) }) : t('seal_group_done'))
@@ -325,9 +323,9 @@ export function renderSealBars() {
     }
   }
 
-  if (open && open.startsWith('G')) fillBars(gBar, gBarBottom, open, 'G');
+  if (open && open === '1') fillBars(gBar, gBarBottom, open, 'G');
   else fillBars(gBar, gBarBottom, null, 'G');
 
-  if (open && open.startsWith('KO')) fillBars(kBar, kBarBottom, open, 'KO');
+  if (open && open !== '1') fillBars(kBar, kBarBottom, open, 'KO');
   else fillBars(kBar, kBarBottom, null, 'KO');
 }

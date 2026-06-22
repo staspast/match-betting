@@ -198,7 +198,7 @@ export function renderKnockout() {
   const r32teams = buildR32Teams();
   const { adv } = getThirdMapping();
   const info = document.getElementById('third-info');
-  const groupsReady = ['G1','G2','G3'].every(isRoundSealed);
+  const groupsReady = isRoundSealed('1');
   
   if (info) {
     if (groupsReady && allGroupDone()) {
@@ -206,7 +206,7 @@ export function renderKnockout() {
     } else if (groupsReady) {
       info.innerHTML = t('third_sealed');
     } else {
-      const sealed = ['G1','G2','G3'].filter(isRoundSealed).length;
+      const sealed = groupsReady ? 3 : 0;
       info.innerHTML = t('third_progress', { n: sealed });
     }
   }

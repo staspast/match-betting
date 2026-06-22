@@ -1,2 +1,4 @@
 # Локальні нотатки для handoff між чатами — не в репозиторій
 HANDOFF.md
+/dist/
+/backend/target/

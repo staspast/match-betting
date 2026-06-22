@@ -180,7 +180,7 @@ export function closeLeaderboardDetails() {
 }
 
 export function getSelfPrediction(matchId) {
-  const rid = matchId <= 72 ? 'G' + MATCH_MD[matchId] : getKoRoundId(matchId);
+  const rid = matchId <= 72 ? '1' : getKoRoundId(matchId);
   const sealed = rid && state.sealedRounds[rid]?.scores?.[matchId];
   const isPredFilled = (sc) => sc && sc.h !== '' && sc.h != null && sc.a !== '' && sc.a != null;
   if (sealed && isPredFilled(sealed)) return sealed;

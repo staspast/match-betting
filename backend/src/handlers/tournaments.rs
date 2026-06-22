@@ -131,19 +131,24 @@ pub async fn get_tournament_matches(
 
 pub async fn sync_matches(
     db: web::Data<SqlitePool>,
+    config: web::Data<crate::config::Config>,
     _user: UserClaims,
     path: web::Path<String>,
 ) -> Result<impl Responder, Error> {
 
     let tournament_code = path.into_inner();
-    if tournament_code != "wc2026" {
+    
+    // Find matching tournament in config
+    let t_conf = config.tournaments.iter().find(|t| t.code == tournament_code);
+    let Some(t_conf) = t_conf else {
         return Ok(HttpResponse::BadRequest().json(serde_json::json!({
-            "error": "ESPN Sync is only configured for wc2026"
+            "error": format!("Tournament {} not found in configuration", tournament_code)
         })));
-    }
+    };
 
     // Fetch tournament UUID
-    let tournament_row = sqlx::query("SELECT id FROM tournaments WHERE code = 'wc2026'")
+    let tournament_row = sqlx::query("SELECT id FROM tournaments WHERE code = ?")
+        .bind(&tournament_code)
         .fetch_optional(db.get_ref())
         .await
         .map_err(actix_web::error::ErrorInternalServerError)?;
@@ -151,13 +156,13 @@ pub async fn sync_matches(
     let tournament_id: String = match tournament_row {
         Some(row) => row.get("id"),
         None => return Ok(HttpResponse::InternalServerError().json(serde_json::json!({
-            "error": "World Cup 2026 tournament not initialized"
+            "error": format!("Tournament {} not initialized", tournament_code)
         }))),
     };
 
-    let url = "https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world/scoreboard?dates=20260611-20260719";
+    let url = format!("{}{}/scoreboard?dates={}", config.espn_api_url, t_conf.id, t_conf.dates);
     let client = reqwest::Client::new();
-    let res = client.get(url).send().await.map_err(|e| {
+    let res = client.get(&url).send().await.map_err(|e| {
         actix_web::error::ErrorBadGateway(format!("Failed to request ESPN API: {}", e))
     })?;
 

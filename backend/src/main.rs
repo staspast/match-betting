@@ -35,7 +35,7 @@ async fn main() -> io::Result<()> {
 
     // 3. Seed Database
     println!("Seeding database with default tournaments...");
-    if let Err(e) = seed::seed_database(&pool).await {
+    if let Err(e) = seed::seed_database(&pool, &config).await {
         eprintln!("Failed to seed database: {}", e);
         std::process::exit(1);
     }

@@ -3,7 +3,7 @@ export const state = {
   matches: [],
   scores: {},
   sealedRounds: {},
-  activeGroupRound: 'G1',
-  activeKoRound: 'KO1',
+  activeGroupRound: '1',
+  activeKoRound: '2',
   koActual: {}
 };
