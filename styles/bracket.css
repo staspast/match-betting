@@ -1,0 +1,48 @@
+/* ── Knockout Bracket Styles ── */
+.knockout-section { margin-bottom: 1.75rem; }
+
+.knockout-section h2 {
+  font-family: 'Bebas Neue', sans-serif; font-size: 1.35rem;
+  letter-spacing: .06em; color: var(--gold); margin-bottom: .85rem;
+  padding-bottom: .4rem; border-bottom: 2px solid var(--border);
+}
+
+.ko-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .85rem; }
+
+.ko-match {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: .85rem;
+  box-shadow: var(--shadow); transition: transform .18s;
+}
+
+.ko-match:hover { transform: translateY(-2px); }
+.ko-match.match-clickable .ko-when::after { content: var(--ko-click-hint, ' · 👁'); color: var(--accent); }
+.ko-match .mid { font-size: .72rem; color: var(--muted); text-align: center; margin-bottom: .45rem; text-transform: uppercase; letter-spacing: .05em; }
+
+.champion-box {
+  text-align: center; padding: 2rem 1.5rem; margin-top: 1.5rem;
+  background: linear-gradient(135deg, rgba(28,22,64,.95), rgba(15,10,46,.98));
+  border: 2px solid var(--gold); border-radius: 20px;
+  box-shadow: 0 0 60px rgba(255,210,74,.12);
+  position: relative; overflow: hidden;
+}
+
+.champion-box::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 0%, rgba(255,210,74,.1), transparent 60%);
+}
+
+.champion-box .trophy { font-size: 3rem; filter: drop-shadow(0 4px 12px rgba(255,210,74,.4)); }
+.champion-box .champ-label { font-size: .85rem; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; margin-top: .5rem; }
+
+.champion-box .champ-name {
+  font-family: 'Bebas Neue', sans-serif; font-size: 2rem; color: var(--gold);
+  margin-top: .5rem; letter-spacing: .04em;
+  display: flex; align-items: center; justify-content: center; gap: .6rem;
+}
+
+.third-place-info {
+  padding: 1rem 1.25rem; margin-bottom: 1.25rem; font-size: .88rem; line-height: 1.6;
+}
+
+.third-place-info strong { color: var(--accent); }

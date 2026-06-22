@@ -1,0 +1,22 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg: #07051a;
+  --bg2: #0f0a2e;
+  --card: #141030;
+  --card2: #1c1640;
+  --card-hover: #221c4d;
+  --accent: #00f0b5;
+  --accent2: #7b5cff;
+  --magenta: #ff2d95;
+  --gold: #ffd24a;
+  --gold-dim: #c9a227;
+  --text: #f4f6ff;
+  --muted: #9aa3c7;
+  --border: rgba(123,92,255,.25);
+  --glow: rgba(0,240,181,.15);
+  --done: rgba(0,240,181,.08);
+  --pending: #1a1540;
+  --radius: 14px;
+  --shadow: 0 8px 32px rgba(0,0,0,.45);
+}

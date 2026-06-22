@@ -1,0 +1,7 @@
+[espn]
+api_url = "https://site.api.espn.com/apis/site/v2/sports/soccer/"
+
+[[tournaments]]
+code = "wc2026"
+id = "fifa.world"
+dates = "20260611-20260719"
